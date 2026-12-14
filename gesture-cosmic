@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""CLI manager for gesture-cosmic."""
+
+from __future__ import annotations
+
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
+
+from gesture_cosmic.config import DEFAULT_CONFIG_PATH, detect_cosmic_natural_scroll, detect_cosmic_workspace_layout
+from gesture_cosmic.daemon import main as daemon_main
+from gesture_cosmic.input_reader import discover_touchpads
+from gesture_cosmic.presets import PROFILES
+
+SERVICE_NAME = "gesture-cosmic.service"
+
+
+def run_systemctl(*args: str) -> int:
+    return subprocess.run(["systemctl", "--user", *args]).returncode
+
+
+def print_help() -> None:
+    print(
+        """gesture-cosmic — GNOME & macOS touchpad gestures for COSMIC Desktop
+
+Usage:
+  gesture-cosmic run [flags]       Run foreground daemon (supports --dry-run, --monitor, -p PROFILE)
+  gesture-cosmic test              Run foreground dry-run + raw gesture event monitor
+  gesture-cosmic start             Start systemd user service
+  gesture-cosmic stop              Stop systemd user service
+  gesture-cosmic restart           Restart systemd user service
+  gesture-cosmic status            Show systemd service status
+  gesture-cosmic logs              Tail systemd service logs
+  gesture-cosmic profile <name>    Switch active profile (hybrid | gnome | macos) and restart service
+  gesture-cosmic show-state        Show detected touchpad(s) and COSMIC workspace/scroll state
+  gesture-cosmic install           Build C helper and install/enable systemd user service
+"""
+    )
+
+
+def set_profile(name: str) -> int:
+    if name not in PROFILES:
+        print(f"Unknown profile '{name}'. Choose from: {', '.join(sorted(PROFILES))}", file=sys.stderr)
+        return 2
+    text = DEFAULT_CONFIG_PATH.read_text(encoding="utf-8")
+    new_text, count = re.subn(r"^profile:\s*\S+", f"profile: {name}", text, count=1, flags=re.MULTILINE)
+    if count == 0:
+        new_text = f"profile: {name}\n" + text
+    DEFAULT_CONFIG_PATH.write_text(new_text, encoding="utf-8")
+    print(f"Updated {DEFAULT_CONFIG_PATH} -> profile: {name}")
+    if subprocess.run(["systemctl", "--user", "is-active", "--quiet", SERVICE_NAME]).returncode == 0:
+        return run_systemctl("restart", SERVICE_NAME)
+    return 0
+
+
+def main() -> int:
+    args = sys.argv[1:]
+    if not args or args[0] in ("-h", "--help", "help"):
+        print_help()
+        return 0
+
+    cmd = args[0]
+    rest = args[1:]
+
+    if cmd == "run":
+        return daemon_main(rest)
+    if cmd == "test":
+        return daemon_main(["--dry-run", "--monitor", *rest])
+    if cmd == "start":
+        return run_systemctl("start", SERVICE_NAME)
+    if cmd == "stop":
+        return run_systemctl("stop", SERVICE_NAME)
+    if cmd == "restart":
+        return run_systemctl("restart", SERVICE_NAME)
+    if cmd == "status":
+        return run_systemctl("status", SERVICE_NAME, "--no-pager")
+    if cmd == "logs":
+        return subprocess.run(["journalctl", "--user", "-u", SERVICE_NAME, "-f", "-n", "50"]).returncode
+    if cmd == "show-state":
+        print(f"workspace_layout: {detect_cosmic_workspace_layout()}")
+        print(f"natural_scroll:   {detect_cosmic_natural_scroll()}")
+        print(f"touchpads:        {discover_touchpads()}")
+        return 0
+    if cmd == "profile":
+        if not rest:
+            print(f"Available profiles: {', '.join(sorted(PROFILES))}")
+            return 2
+        return set_profile(rest[0])
+    if cmd == "install":
+        return subprocess.run(["bash", str(ROOT / "install.sh")]).returncode
+
+    # Fallback: treat flags like --dry-run as direct daemon args
+    if cmd.startswith("-"):
+        return daemon_main(args)
+
+    print_help()
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

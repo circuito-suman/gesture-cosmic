@@ -1,0 +1,63 @@
+# gesture-cosmic configuration
+# Profiles:
+#   hybrid  - Combines GNOME 3-finger gestures + macOS pinches/nav/rotates + native COSMIC 4f swipe
+#   gnome   - GNOME 40-47 touchpad workflow adapted to COSMIC
+#   macos   - macOS Trackpad workflow adapted to COSMIC
+profile: hybrid
+
+# null = automatically match COSMIC Settings -> Touchpad -> Natural Scrolling
+natural_swipe: null
+
+# Yield 4-finger workspace-axis swipes (Up/Down in Vertical layout, Left/Right in Horizontal)
+# to cosmic-comp's built-in 1:1 smooth workspace swipe animation so there is zero double-firing.
+respect_cosmic_native_4f: true
+
+# Optional desktop OSD toast via notify-send
+osd_notifications: false
+
+# Empty list = auto-detect touchpad(s) via /dev/input/event*
+devices: []
+
+thresholds:
+  swipe_threshold: 42.0       # Normalized 1000dpi distance before firing swipe
+  axis_lock_threshold: 10.0   # Distance before locking horizontal vs vertical
+  pinch_in_scale: 0.72        # Scale < 0.72 fires pinch_in
+  pinch_out_scale: 1.35       # Scale > 1.35 fires pinch_out
+  rotate_angle_deg: 32.0      # Cumulative degrees for 3/4-finger rotate
+  tap_max_ms: 230             # Max press duration for 4-finger tap
+  hold_min_ms: 380            # Min hold duration for 3/4-finger hold
+  cooldown_ms: 350            # Minimum gap between repeated gesture triggers
+
+# Optional 2-finger horizontal flick for Browser Back/Forward (Alt+Left / Alt+Right).
+# Note: Brave/Chrome on Wayland already handle 2-finger overscroll natively; enable this
+# if you also want 2-finger Back/Forward in CosmicFiles, Nautilus, Firefox, or editors.
+two_finger_swipe:
+  enabled: false
+  threshold: 180.0
+  dominance_ratio: 3.5
+  cooldown_ms: 550
+
+# Per-gesture overrides on top of the selected profile.
+# Valid targets:
+#   cosmic_overview, cosmic_app_library, cosmic_launcher,
+#   cosmic_window_switcher_next, cosmic_window_switcher_prev,
+#   cosmic_next_workspace, cosmic_prev_workspace,
+#   cosmic_move_to_next_workspace, cosmic_move_to_prev_workspace,
+#   cosmic_last_workspace (empty desktop),
+#   cosmic_maximize, cosmic_fullscreen, cosmic_close_window,
+#   cosmic_toggle_floating, cosmic_toggle_tiling, cosmic_toggle_stacking,
+#   cosmic_focus_left/right/up/down,
+#   cosmic_zoom_in, cosmic_zoom_out, cosmic_screenshot, cosmic_lock, cosmic_escape,
+#   browser_back, browser_forward, tab_next, tab_prev,
+#   app_zoom_in, app_zoom_out,
+#   volume_up, volume_down, volume_mute,
+#   brightness_up, brightness_down,
+#   media_play_pause, media_next, media_prev,
+#   middle_click, none,
+#   key:<MOD+KEY>  (e.g. "key:Super+Ctrl+Left"),
+#   cmd:<command>  (e.g. "cmd:cosmic-term")
+gestures:
+  # Examples (uncomment to customize):
+  # swipe_3_down: cosmic_escape
+  # pinch_4_out: cosmic_last_workspace
+  # hold_3: cosmic_launcher

@@ -1,0 +1,15 @@
+[Unit]
+Description=gesture-cosmic — GNOME & macOS Touchpad Gestures for COSMIC Desktop
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -m gesture_cosmic.daemon --config __REPO_DIR__/config.yaml
+WorkingDirectory=__REPO_DIR__
+Environment=PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target
